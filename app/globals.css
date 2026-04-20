@@ -1,26 +1,153 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+@theme {
+  --color-ink: #0a0a0b;
+  --color-ink-2: #131316;
+  --color-ink-3: #1c1c20;
+  --color-ink-4: #2a2a30;
+  --color-bone: #f5f3ee;
+  --color-bone-dim: #a8a49c;
+  --color-bone-faint: #6b6860;
+  --color-coral: #ff385c;
+  --color-coral-soft: #ff6b85;
+  --color-lime: #d8ff3f;
+
+  --font-sans: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-serif), ui-serif, Georgia, serif;
+
+  --shadow-glow: 0 0 0 1px rgba(255, 56, 92, 0.35),
+    0 10px 40px -10px rgba(255, 56, 92, 0.45);
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+html,
+body {
+  background: var(--color-ink);
+  color: var(--color-bone);
+  font-family: var(--font-sans);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+/* editorial serif helper */
+.font-display {
+  font-family: var(--font-serif);
+  font-weight: 400;
+  letter-spacing: -0.02em;
+}
+
+/* thin scrollbars in dark aesthetic */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--color-ink-4);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #3a3a42;
+}
+
+/* leaflet dark tweaks */
+.leaflet-container {
+  background: #0f0f12 !important;
+  font-family: var(--font-sans);
+}
+.leaflet-control-attribution {
+  background: rgba(10, 10, 11, 0.8) !important;
+  color: var(--color-bone-faint) !important;
+  backdrop-filter: blur(8px);
+  border-radius: 8px !important;
+  padding: 2px 8px !important;
+  font-size: 10px !important;
+}
+.leaflet-control-attribution a {
+  color: var(--color-bone-dim) !important;
+}
+.leaflet-control-zoom {
+  border: none !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5) !important;
+  border-radius: 14px !important;
+  overflow: hidden;
+}
+.leaflet-control-zoom a {
+  background: var(--color-ink-2) !important;
+  color: var(--color-bone) !important;
+  border-color: var(--color-ink-4) !important;
+  width: 36px !important;
+  height: 36px !important;
+  line-height: 36px !important;
+  font-size: 18px !important;
+}
+.leaflet-control-zoom a:hover {
+  background: var(--color-ink-3) !important;
+}
+
+/* hide default marker shadow since we're using custom pins */
+.vf-pin {
+  background: transparent !important;
+  border: none !important;
+}
+
+/* custom pin pulse */
+@keyframes pulse-coral {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(255, 56, 92, 0.6);
+  }
+  50% {
+    box-shadow: 0 0 0 14px rgba(255, 56, 92, 0);
   }
 }
+.vf-pin-dot {
+  animation: pulse-coral 2.2s ease-out infinite;
+}
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* marquee */
+@keyframes marquee {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+.animate-marquee {
+  animation: marquee 40s linear infinite;
+}
+
+/* utility classes used in components */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 1px solid var(--color-ink-4);
+  border-radius: 999px;
+  font-size: 12px;
+  color: var(--color-bone-dim);
+  background: rgba(19, 19, 22, 0.6);
+  backdrop-filter: blur(8px);
+  transition: all 160ms ease;
+}
+.chip:hover {
+  border-color: var(--color-bone-faint);
+  color: var(--color-bone);
+}
+.chip-active {
+  background: var(--color-coral);
+  color: white;
+  border-color: var(--color-coral);
+}
+
+/* subtle grid bg used on hero sections */
+.bg-grid {
+  background-image: linear-gradient(
+      to right,
+      rgba(255, 255, 255, 0.03) 1px,
+      transparent 1px
+    ),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+  background-size: 48px 48px;
 }
