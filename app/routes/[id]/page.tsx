@@ -2,21 +2,32 @@ import { notFound } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowLeft, Clock, MapPin, Heart, Route as RouteIcon } from "lucide-react";
-import { routes, getUser, getPin, getPhoto, TIMING_LABELS } from "@/lib/data";
+import { getRoute } from "@/lib/db/routes";
 import Avatar from "@/components/Avatar";
+import SaveLikeButtons from "@/components/SaveLikeButtons";
+
+export const revalidate = 60;
+
+const TIMING_LABELS: Record<string, string> = {
+  sunrise: "Sunrise", golden: "Golden hour", midday: "Midday",
+  sunset: "Sunset", blue: "Blue hour", night: "Night", any: "Any time",
+};
+
 export default async function RouteDetailPage(props: PageProps<"/routes/[id]">) {
   const { id } = await props.params;
-  const route = routes.find((r) => r.id === id);
+  const route = await getRoute(id).catch(() => null);
   if (!route) notFound();
 
-  const author = getUser(route.authorId);
-  const stops = route.pinIds.map((pid) => getPin(pid)).filter(Boolean);
+  const stops = [...route.route_pins]
+    .sort((a, b) => a.position - b.position);
 
   return (
     <div className="min-h-screen bg-ink">
       {/* Hero */}
       <div className="relative h-[45vh] min-h-[300px] overflow-hidden">
-        <Image src={route.cover} alt={route.title} fill priority className="object-cover" sizes="100vw" />
+        {route.cover_url && (
+          <Image src={route.cover_url} alt={route.title} fill priority className="object-cover" sizes="100vw" />
+        )}
         <div className="absolute inset-0 bg-gradient-to-t from-ink via-ink/30 to-transparent" />
         <Link
           href="/routes"
@@ -48,20 +59,18 @@ export default async function RouteDetailPage(props: PageProps<"/routes/[id]">) 
               Stops on this route
             </h2>
             <div className="relative flex flex-col gap-0">
-              {/* vertical line */}
               <div className="absolute left-4 top-6 bottom-6 w-px bg-ink-4" />
-              {stops.map((pin, i) => {
+              {stops.map((stop, i) => {
+                const pin = stop.pin;
                 if (!pin) return null;
-                const cover = getPhoto(pin.coverPhotoId);
                 return (
                   <Link key={pin.id} href={`/pin/${pin.id}`}
                     className="group relative flex gap-4 rounded-2xl p-4 pl-12 transition hover:bg-ink-2"
                   >
-                    {/* Step dot */}
                     <div className="absolute left-2.5 top-6 flex h-3 w-3 items-center justify-center rounded-full bg-coral ring-4 ring-ink" />
-                    {cover && (
+                    {pin.cover_url && (
                       <div className="relative h-20 w-28 shrink-0 overflow-hidden rounded-xl">
-                        <Image src={cover.url} alt={pin.title} fill className="object-cover" sizes="112px" />
+                        <Image src={pin.cover_url} alt={pin.title} fill className="object-cover" sizes="112px" />
                       </div>
                     )}
                     <div>
@@ -79,16 +88,16 @@ export default async function RouteDetailPage(props: PageProps<"/routes/[id]">) 
 
           {/* Sidebar */}
           <div className="flex flex-col gap-4">
-            {author && (
+            {route.author && (
               <div className="rounded-2xl border border-ink-3 bg-ink-2 p-5">
                 <p className="mb-3 text-xs font-semibold uppercase tracking-widest text-bone-faint">
                   Created by
                 </p>
-                <Link href={`/profile/${author.id}`} className="flex items-center gap-3 hover:opacity-80">
-                  <Avatar src={author.avatar} name={author.name} size={40} />
+                <Link href={`/profile/${route.author.id}`} className="flex items-center gap-3 hover:opacity-80">
+                  <Avatar src={route.author.avatar_url} name={route.author.name} size={40} />
                   <div>
-                    <p className="font-semibold text-bone">{author.name}</p>
-                    <p className="text-xs text-bone-dim">@{author.handle}</p>
+                    <p className="font-semibold text-bone">{route.author.name}</p>
+                    <p className="text-xs text-bone-dim">@{route.author.handle}</p>
                   </div>
                 </Link>
               </div>
@@ -110,16 +119,11 @@ export default async function RouteDetailPage(props: PageProps<"/routes/[id]">) 
                 <span className="text-bone-dim">Likes</span>
                 <span className="flex items-center gap-1 font-semibold text-bone">
                   <Heart size={12} className="fill-coral text-coral" />
-                  {route.likes}
+                  {route.likes_count}
                 </span>
               </div>
             </div>
-            <button className="w-full rounded-2xl bg-coral py-3.5 text-sm font-semibold text-white hover:bg-coral-soft transition">
-              Save this route
-            </button>
-            <button className="w-full rounded-2xl border border-ink-4 py-3.5 text-sm text-bone-dim hover:text-bone transition">
-              <Heart size={14} className="inline mr-1" /> Like
-            </button>
+            <SaveLikeButtons initialLikes={route.likes_count} routeId={route.id} />
           </div>
         </div>
       </div>

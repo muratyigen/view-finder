@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Heart, Clock, MapPin } from "lucide-react";
 import { clsx } from "clsx";
 import type { Pin, Photo, User } from "@/lib/types";
-import { TIMING_LABELS } from "@/lib/data";
+import { TIMING_LABELS } from "@/lib/constants";
 
 const TIMING_COLORS: Record<string, string> = {
   sunrise: "text-amber-400",

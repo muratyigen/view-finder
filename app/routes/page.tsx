@@ -1,8 +1,15 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Clock, MapPin, Heart, Route as RouteIcon, ChevronRight } from "lucide-react";
-import { routes, getUser, TIMING_LABELS } from "@/lib/data";
+import { getAllRoutes } from "@/lib/db/routes";
 import Avatar from "@/components/Avatar";
+
+export const revalidate = 60;
+
+const TIMING_LABELS: Record<string, string> = {
+  sunrise: "Sunrise", golden: "Golden hour", midday: "Midday",
+  sunset: "Sunset", blue: "Blue hour", night: "Night", any: "Any time",
+};
 
 const DIFFICULTY_COLORS = {
   easy: "text-emerald-400 bg-emerald-400/10",
@@ -10,10 +17,11 @@ const DIFFICULTY_COLORS = {
   hard: "text-red-400 bg-red-400/10",
 };
 
-export default function RoutesPage() {
+export default async function RoutesPage() {
+  const routes = await getAllRoutes().catch(() => []);
+
   return (
     <div className="min-h-screen bg-ink">
-      {/* Header */}
       <div className="border-b border-ink-3 bg-grid px-5 py-14 text-center">
         <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-coral">
           Community walks
@@ -26,37 +34,35 @@ export default function RoutesPage() {
         </p>
       </div>
 
-      {/* Routes grid */}
       <div className="mx-auto max-w-5xl px-5 py-12">
         <div className="flex flex-col gap-6">
           {routes.map((route) => {
-            const author = getUser(route.authorId);
+            const author = route.author as { id: string; handle: string; name: string; avatar_url: string | null } | null;
+            const difficulty = route.difficulty as keyof typeof DIFFICULTY_COLORS;
             return (
               <Link
                 key={route.id}
                 href={`/routes/${route.id}`}
                 className="group flex flex-col overflow-hidden rounded-3xl border border-ink-3 bg-ink-2 transition hover:border-ink-4 sm:flex-row"
               >
-                {/* Cover */}
                 <div className="relative h-48 shrink-0 overflow-hidden sm:h-auto sm:w-72">
-                  <Image
-                    src={route.cover}
-                    alt={route.title}
-                    fill
-                    className="object-cover transition-transform duration-500 group-hover:scale-105"
-                    sizes="288px"
-                  />
+                  {route.cover_url && (
+                    <Image
+                      src={route.cover_url}
+                      alt={route.title}
+                      fill
+                      className="object-cover transition-transform duration-500 group-hover:scale-105"
+                      sizes="288px"
+                    />
+                  )}
                   <div className="absolute inset-0 bg-gradient-to-r from-transparent to-ink-2/60 hidden sm:block" />
                   <div className="absolute inset-0 bg-gradient-to-b from-transparent to-ink-2/80 sm:hidden" />
                 </div>
 
-                {/* Info */}
                 <div className="flex flex-1 flex-col justify-between p-6">
                   <div>
                     <div className="mb-3 flex flex-wrap gap-2">
-                      <span
-                        className={`rounded-full px-2.5 py-0.5 text-xs font-semibold capitalize ${DIFFICULTY_COLORS[route.difficulty]}`}
-                      >
+                      <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold capitalize ${DIFFICULTY_COLORS[difficulty] ?? ""}`}>
                         {route.difficulty}
                       </span>
                       <span className="chip">
@@ -84,21 +90,18 @@ export default function RoutesPage() {
                     <div className="flex items-center gap-2">
                       {author && (
                         <>
-                          <Avatar src={author.avatar} name={author.name} size={28} />
-                          <span className="text-xs text-bone-dim">
-                            by @{author.handle}
-                          </span>
+                          <Avatar src={author.avatar_url} name={author.name} size={28} />
+                          <span className="text-xs text-bone-dim">by @{author.handle}</span>
                         </>
                       )}
                     </div>
                     <div className="flex items-center gap-4">
                       <span className="flex items-center gap-1 text-xs text-bone-dim">
                         <Heart size={12} className="fill-coral text-coral" />
-                        {route.likes}
+                        {route.likes_count}
                       </span>
                       <span className="flex items-center gap-1 text-xs text-coral">
-                        View route
-                        <ChevronRight size={14} />
+                        View route <ChevronRight size={14} />
                       </span>
                     </div>
                   </div>
@@ -108,7 +111,6 @@ export default function RoutesPage() {
           })}
         </div>
 
-        {/* CTA */}
         <div className="mt-12 flex flex-col items-center gap-3 rounded-3xl border border-dashed border-ink-4 bg-ink-2 p-10 text-center">
           <div className="flex h-14 w-14 items-center justify-center rounded-full bg-coral/10">
             <RouteIcon size={24} className="text-coral" />

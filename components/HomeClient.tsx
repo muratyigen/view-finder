@@ -1,12 +1,13 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { LayoutGrid, Map as MapIcon, SlidersHorizontal } from "lucide-react";
 import { clsx } from "clsx";
 import PinCard from "./PinCard";
 import MapLoader from "./MapLoader";
 import type { Pin, Photo, User } from "@/lib/types";
-import { TIMING_LABELS, ALL_TAGS } from "@/lib/data";
+import { TIMING_LABELS, ALL_TAGS } from "@/lib/constants";
 
 const TIMINGS = ["sunrise", "golden", "midday", "sunset", "blue", "night", "any"];
 
@@ -14,11 +15,14 @@ export default function HomeClient({
   pins,
   photos,
   users,
+  searchQuery = "",
 }: {
   pins: Pin[];
   photos: Photo[];
   users: User[];
+  searchQuery?: string;
 }) {
+  const router = useRouter();
   const [view, setView] = useState<"split" | "map" | "grid">("split");
   const [activePin, setActivePin] = useState<string | null>(null);
   const [filterTiming, setFilterTiming] = useState<string | null>(null);
@@ -27,9 +31,15 @@ export default function HomeClient({
   const photoMap = new Map<string, Photo>(photos.map((p) => [p.pinId, p]));
   const userMap = new Map<string, User>(users.map((u) => [u.id, u]));
 
+  const q = searchQuery.toLowerCase().trim();
+
   const filtered = pins.filter((p) => {
     if (filterTiming && p.timing !== filterTiming) return false;
     if (filterTag && !p.tags.includes(filterTag)) return false;
+    if (q) {
+      const haystack = `${p.title} ${p.city} ${p.country} ${p.tags.join(" ")} ${p.description}`.toLowerCase();
+      if (!haystack.includes(q)) return false;
+    }
     return true;
   });
 
@@ -98,6 +108,15 @@ export default function HomeClient({
               view === "split" ? "w-full md:w-[480px] lg:w-[540px]" : "w-full"
             )}
           >
+            {/* Search banner */}
+            {q && (
+              <div className="mx-5 mt-4 flex items-center justify-between rounded-xl bg-coral/10 px-3 py-2 text-xs text-coral">
+                <span>Showing results for &quot;{searchQuery}&quot;</span>
+                <button onClick={() => router.push("/")} className="hover:text-coral-soft underline">
+                  Clear
+                </button>
+              </div>
+            )}
             {/* Count */}
             <div className="px-5 pt-4 pb-2 text-xs text-bone-faint">
               {filtered.length} spot{filtered.length !== 1 ? "s" : ""} found
@@ -136,9 +155,7 @@ export default function HomeClient({
               activePin={activePin}
               onPinClick={(id) => {
                 setActivePin(id);
-                if (view === "map") {
-                  window.location.href = `/pin/${id}`;
-                }
+                if (view === "map") router.push(`/pin/${id}`);
               }}
             />
           </div>
